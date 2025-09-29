@@ -283,6 +283,9 @@ public class DynamicWordDocumentCreator {
                 headerRun.setText(headerNumber + " " + title);
                 headerRun.setBold(true);
                 headerRun.setFontFamily("宋体");
+                // 设置标题段落的上下间距
+                headerParagraph.setSpacingBefore(100); // 上间距
+                headerParagraph.setSpacingAfter(50);  // 下间距
                 
                 // 根据标题级别设置字体大小
                 int fontSize = 16; // 默认H3
