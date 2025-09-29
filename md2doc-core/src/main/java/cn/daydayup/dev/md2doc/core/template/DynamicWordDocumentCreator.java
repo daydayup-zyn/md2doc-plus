@@ -251,23 +251,28 @@ public class DynamicWordDocumentCreator {
     private static void parseAndCreateDocumentStructure(XWPFDocument document, String markdownContent) {
         // 用于匹配标题的正则表达式
         Pattern headerPattern = Pattern.compile("^(#{1,6})\\s+(.*)$", Pattern.MULTILINE);
-        
+        // 用于匹配**加粗**的正则表达式
+        Pattern boldPattern = Pattern.compile("\\*\\*(.*?)\\*\\*");
+
         String[] lines = markdownContent.split("\n");
         int chartIndex = 1;
         int tableIndex = 1;
-        
+
         // 初始化标题编号器
         HeaderNumbering headerNumbering = new HeaderNumbering();
-        
+
         for (int i = 0; i < lines.length; i++) {
-            String line = lines[i];
-            
+            String line;
+
+            //处理分隔符
+            line = lines[i].trim().equals("---") ? " " : lines[i];
+
             // 检查是否为标题
             Matcher headerMatcher = headerPattern.matcher(line);
             if (headerMatcher.find()) {
                 int level = headerMatcher.group(1).length();
-                String title = headerMatcher.group(2);
-                
+                String title = headerMatcher.group(2).replaceAll("^\\d+(\\.\\d+)*\\s*", "");
+
                 // 更新标题编号
                 headerNumbering.enterLevel(level);
                 String headerNumber = headerNumbering.getNumber();
@@ -278,6 +283,9 @@ public class DynamicWordDocumentCreator {
                 headerRun.setText(headerNumber + " " + title);
                 headerRun.setBold(true);
                 headerRun.setFontFamily("宋体");
+                // 设置标题段落的上下间距
+                headerParagraph.setSpacingBefore(100); // 上间距
+                headerParagraph.setSpacingAfter(50);  // 下间距
                 
                 // 根据标题级别设置字体大小
                 int fontSize = 16; // 默认H3
@@ -361,12 +369,39 @@ public class DynamicWordDocumentCreator {
             
             // 普通段落
             if (!line.trim().isEmpty()) {
+                Matcher boldMatcher = boldPattern.matcher(line);
+                int lastEnd = 0;
+
                 XWPFParagraph paragraph = document.createParagraph();
                 setDefaultParagraphStyle(paragraph); // 内容段落使用默认样式
                 XWPFRun run = paragraph.createRun();
-                run.setText(line);
                 run.setFontFamily("宋体");
                 run.setFontSize(12); // 小四号字体
+
+                while (boldMatcher.find()) {
+                    // 普通文本
+                    if (boldMatcher.start() > lastEnd) {
+                        run = paragraph.createRun();
+                        run.setText(line.substring(lastEnd, boldMatcher.start()));
+                        run.setFontFamily("宋体");
+                        run.setFontSize(12);
+                    }
+                    // 粗体文本
+                    run = paragraph.createRun();
+                    run.setText(boldMatcher.group(1));
+                    run.setBold(true);
+                    run.setFontFamily("黑体");
+                    run.setFontSize(12);
+
+                    lastEnd = boldMatcher.end();
+                }
+                // 剩余普通文本
+                if (lastEnd < line.length()) {
+                    run = paragraph.createRun();
+                    run.setText(line.substring(lastEnd));
+                    run.setFontFamily("宋体");
+                    run.setFontSize(12);
+                }
             }
         }
     }
