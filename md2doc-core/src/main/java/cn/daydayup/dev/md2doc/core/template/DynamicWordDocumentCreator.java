@@ -271,8 +271,8 @@ public class DynamicWordDocumentCreator {
             Matcher headerMatcher = headerPattern.matcher(line);
             if (headerMatcher.find()) {
                 int level = headerMatcher.group(1).length();
-                String title = headerMatcher.group(2);
-                
+                String title = headerMatcher.group(2).replaceAll("^\\d+(\\.\\d+)*\\s*", "");
+
                 // 更新标题编号
                 headerNumbering.enterLevel(level);
                 String headerNumber = headerNumbering.getNumber();
